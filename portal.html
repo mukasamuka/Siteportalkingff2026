@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>King FF — Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getFirestore, collection, query, where, onSnapshot, getDocs, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey:            "AIzaSyCJIu5GGTHY3ks9QPTPg2WjodIdxnOeIL0",
+    authDomain:        "king-ff-f5643.firebaseapp.com",
+    projectId:         "king-ff-f5643",
+    storageBucket:     "king-ff-f5643.firebasestorage.app",
+    messagingSenderId: "607679022839",
+    appId:             "1:607679022839:web:3e232295dd23f0033d35f2",
+    measurementId:     "G-4D6S53FD36"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+
+  window._db         = db;
+  window._collection = collection;
+  window._query      = query;
+  window._where      = where;
+  window._onSnapshot = onSnapshot;
+  window._getDocs    = getDocs;
+  window._orderBy    = orderBy;
+  window._firebaseReady = true;
+  document.dispatchEvent(new Event('firebaseReady'));
+</script>
+
+<style>
+:root {
+  --red:#e8001a; --red-soft:rgba(232,0,26,0.12); --red-glow:rgba(232,0,26,0.3);
+  --bg:#050508; --surface:#0d0d12; --surface2:#12121a;
+  --border:rgba(232,0,26,0.2); --border2:rgba(255,255,255,0.06);
+  --text:#f0f0f8; --muted:#7070a0; --muted2:#4a4a70;
+  --green:#00e676; --green-soft:rgba(0,230,118,0.1); --green-border:rgba(0,230,118,0.25);
+  --yellow:#ffcc00; --purple:#b388ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(232,0,26,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(232,0,26,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* LOGIN */
+.login-screen{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.login-logo{font-family:'Rajdhani',sans-serif;font-size:44px;font-weight:700;background:linear-gradient(135deg,#fff 20%,var(--red) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;text-align:center;letter-spacing:0.05em}
+.login-tagline{font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:36px;text-align:center}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:32px 24px;width:100%;max-width:340px;position:relative;overflow:hidden}
+.login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.login-card::after{content:'';position:absolute;bottom:-80px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(232,0,26,0.07) 0%,transparent 70%);pointer-events:none}
+.login-card-title{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text);margin-bottom:20px}
+.field-wrap{margin-bottom:14px}
+.field-label{font-size:10px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+.field-input{width:100%;padding:13px 16px;background:var(--surface2);border:1px solid var(--border2);border-radius:12px;color:var(--text);font-family:'Exo 2',sans-serif;font-size:15px;outline:none;transition:border-color 0.2s,box-shadow 0.2s}
+.field-input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(232,0,26,0.12)}
+.field-input::placeholder{color:var(--muted2)}
+.login-erro{font-size:12px;color:var(--red);min-height:20px;text-align:center;margin:8px 0}
+.btn-login{width:100%;padding:15px;border:none;border-radius:12px;font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;background:linear-gradient(135deg,#c0001a,var(--red) 50%,#ff334d);color:white;box-shadow:0 4px 24px var(--red-glow);transition:opacity 0.2s,transform 0.15s;margin-top:4px;position:relative;z-index:1}
+.btn-login:hover{opacity:0.9;transform:translateY(-1px)}
+.btn-login:active{transform:translateY(0)}
+.login-sem-conta{font-size:11px;color:var(--muted2);text-align:center;margin-top:16px}
+
+/* PORTAL */
+#portal{display:none;min-height:100vh;position:relative;z-index:1}
+
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.header-left{display:flex;align-items:center;gap:12px}
+.header-avatar{width:38px;height:38px;border-radius:12px;background:var(--red-soft);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.header-name{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;letter-spacing:0.06em}
+.header-email{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.header-brand{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#fff 30%,var(--red) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:0.06em}
+.btn-sair{padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--muted);font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;transition:all 0.2s;flex-shrink:0}
+.btn-sair:hover{color:var(--red);border-color:var(--red)}
+
+.body{padding:20px 16px;max-width:620px;margin:0 auto}
+
+/* WELCOME */
+.welcome{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:20px;position:relative;overflow:hidden}
+.welcome::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.welcome-glow{position:absolute;right:-20px;top:-30px;width:160px;height:160px;background:radial-gradient(circle,rgba(232,0,26,0.08) 0%,transparent 70%);pointer-events:none}
+.welcome-hi{font-size:12px;color:var(--muted);margin-bottom:4px}
+.welcome-title{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;letter-spacing:0.04em;margin-bottom:6px}
+.welcome-title span{color:var(--red)}
+.welcome-sub{font-size:12px;color:var(--muted);line-height:1.6}
+.badge-novo{display:none;align-items:center;gap:5px;background:var(--red-soft);color:var(--red);border:1px solid var(--border);border-radius:100px;font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.08em;padding:3px 10px;margin-top:10px;width:fit-content}
+.badge-novo-dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.stat-mini{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:12px;text-align:center}
+.stat-mini-num{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700}
+.stat-mini-label{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:0.06em}
+
+/* SECTION */
+.section-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)}
+.section-count{font-family:'Rajdhani',sans-serif;font-size:12px;color:var(--muted2)}
+
+/* PRODUTO CARD */
+.produto-card{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden;animation:fadeUp 0.35s ease both}
+.produto-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.produto-card.texto::before{background:var(--purple)}
+.produto-card.link::before{background:var(--green)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.prod-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.prod-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.prod-icon.texto{background:rgba(179,136,255,0.12)}
+.prod-icon.link{background:var(--green-soft)}
+.prod-meta{flex:1;min-width:0}
+.prod-tipo{font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:2px}
+.prod-tipo.texto{color:var(--purple)}
+.prod-tipo.link{color:var(--green)}
+.prod-titulo{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod-data{font-size:10px;color:var(--muted2);flex-shrink:0;margin-left:auto}
+
+.prod-conteudo{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:12px;word-break:break-word;white-space:pre-wrap;background:var(--surface2);border-radius:10px;padding:12px;border:1px solid var(--border2)}
+
+.btn-acao{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;transition:opacity 0.2s,transform 0.15s;text-decoration:none;border:none;width:100%;justify-content:center}
+.btn-acao:hover{opacity:0.9;transform:translateY(-1px)}
+.btn-acao.verde{background:linear-gradient(135deg,#007a40,var(--green));color:#050508;box-shadow:0 3px 14px rgba(0,230,118,0.3)}
+
+/* VAZIO */
+.vazio{text-align:center;color:var(--muted);padding:60px 20px}
+.vazio-icon{font-size:48px;margin-bottom:14px}
+.vazio-txt{font-size:13px;line-height:1.8;color:var(--muted2)}
+
+/* LOADING */
+.loading{text-align:center;padding:40px;color:var(--muted)}
+.spinner{width:30px;height:30px;border:2px solid var(--border2);border-top-color:var(--red);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-logo">👑 KING FF</div>
+  <div class="login-tagline">Acesse sua conta</div>
+  <div class="login-card">
+    <div class="login-card-title">🔐 Entrar</div>
+    <div class="field-wrap">
+      <label class="field-label">📧 Gmail</label>
+      <input class="field-input" type="email" id="gmailInput" placeholder="seu@gmail.com" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('senhaInput').focus()">
+    </div>
+    <div class="field-wrap">
+      <label class="field-label">🔑 Senha</label>
+      <input class="field-input" type="password" id="senhaInput" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()">
+    </div>
+    <div class="login-erro" id="loginErro"></div>
+    <button class="btn-login" id="btnEntrar" onclick="entrar()">ENTRAR</button>
+    <div class="login-sem-conta">Não possui acesso? Contate o administrador.</div>
+  </div>
+</div>
+
+<!-- PORTAL -->
+<div id="portal">
+  <div class="header">
+    <div class="header-left">
+      <div class="header-avatar">👤</div>
+      <div>
+        <div class="header-name">Minha Conta</div>
+        <div class="header-email" id="headerEmail">—</div>
+      </div>
+    </div>
+    <div class="header-brand">KING FF</div>
+    <button class="btn-sair" onclick="sair()">Sair</button>
+  </div>
+
+  <div class="body">
+    <div class="welcome">
+      <div class="welcome-glow"></div>
+      <div class="welcome-hi">Bem-vindo de volta,</div>
+      <div class="welcome-title">Sua <span>Conta</span> King FF</div>
+      <div class="welcome-sub">Aqui aparecem todos os produtos e conteúdos enviados para você pelo administrador.</div>
+      <div class="badge-novo" id="badgeNovo"><div class="badge-novo-dot"></div>NOVO CONTEÚDO</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-mini">
+        <div class="stat-mini-num" id="stTotal" style="color:var(--text)">0</div>
+        <div class="stat-mini-label">Total</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-num" id="stTextos" style="color:var(--purple)">0</div>
+        <div class="stat-mini-label">Textos</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-num" id="stLinks" style="color:var(--green)">0</div>
+        <div class="stat-mini-label">Links</div>
+      </div>
+    </div>
+
+    <div class="section-bar">
+      <div class="section-title">📦 Meus Produtos</div>
+      <div class="section-count" id="sectionCount"></div>
+    </div>
+    <div id="listaProdutos">
+      <div class="loading"><div class="spinner"></div>Carregando...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let usuarioLogado = null;
+let primeiroCarregamento = true;
+
+async function entrar() {
+  const gmail = document.getElementById('gmailInput').value.trim().toLowerCase();
+  const senha = document.getElementById('senhaInput').value;
+  const erro  = document.getElementById('loginErro');
+  const btn   = document.getElementById('btnEntrar');
+
+  if (!gmail || !senha) { erro.textContent = '⚠️ Preencha todos os campos.'; return; }
+
+  btn.textContent = 'VERIFICANDO...';
+  btn.style.opacity = '0.7';
+  erro.textContent = '';
+
+  function tryLogin() {
+    return new Promise(resolve => {
+      const q = window._query(
+        window._collection(window._db,'acessos'),
+        window._where('gmail','==',gmail)
+      );
+      window._getDocs(q).then(snap => {
+        if (snap.empty) { resolve(null); return; }
+        let found = null;
+        snap.forEach(d => { const data = d.data(); if (data.senha === senha) found = { id: d.id, ...data }; });
+        resolve(found);
+      }).catch(() => resolve(null));
+    });
+  }
+
+  const acesso = await tryLogin();
+  btn.textContent = 'ENTRAR';
+  btn.style.opacity = '1';
+
+  if (!acesso) {
+    erro.textContent = '❌ Gmail ou senha incorretos. Sem acesso.';
+    document.getElementById('senhaInput').value = '';
+    return;
+  }
+
+  usuarioLogado = acesso;
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('portal').style.display = 'block';
+  document.getElementById('headerEmail').textContent = acesso.gmail;
+  iniciarPortal();
+}
+
+function sair() {
+  usuarioLogado = null;
+  primeiroCarregamento = true;
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('portal').style.display = 'none';
+  document.getElementById('gmailInput').value = '';
+  document.getElementById('senhaInput').value = '';
+  document.getElementById('loginErro').textContent = '';
+  document.getElementById('listaProdutos').innerHTML = '<div class="loading"><div class="spinner"></div>Carregando...</div>';
+}
+
+function iniciarPortal() {
+  function go() {
+    const q = window._query(
+      window._collection(window._db,'produtos'),
+      window._where('destinatarioId','==',usuarioLogado.id),
+      window._orderBy('enviadoEm','desc')
+    );
+    window._onSnapshot(q, snap => {
+      const produtos = [];
+      snap.forEach(d => produtos.push({ id: d.id, ...d.data() }));
+      if (!primeiroCarregamento) {
+        const b = document.getElementById('badgeNovo');
+        b.style.display = 'flex';
+        setTimeout(() => b.style.display='none', 8000);
+      }
+      primeiroCarregamento = false;
+      renderProdutos(produtos);
+    });
+  }
+  if (window._firebaseReady) go();
+  else document.addEventListener('firebaseReady', go, { once: true });
+}
+
+function renderProdutos(produtos) {
+  document.getElementById('stTotal').textContent  = produtos.length;
+  document.getElementById('stTextos').textContent = produtos.filter(p=>p.tipo==='texto').length;
+  document.getElementById('stLinks').textContent  = produtos.filter(p=>p.tipo==='link').length;
+  document.getElementById('sectionCount').textContent = produtos.length + ' item(s)';
+
+  const lista = document.getElementById('listaProdutos');
+
+  if (!produtos.length) {
+    lista.innerHTML = `
+      <div class="vazio">
+        <div class="vazio-icon">📭</div>
+        <div class="vazio-txt">Nenhum produto recebido ainda.<br>Quando o administrador enviar algo para você, aparecerá aqui.</div>
+      </div>`;
+    return;
+  }
+
+  lista.innerHTML = produtos.map((p, i) => {
+    const data = p.enviadoEm ? new Date(p.enviadoEm.seconds*1000).toLocaleString('pt-BR') : '—';
+    const delay = Math.min(i * 0.06, 0.5);
+    let conteudo = '';
+
+    if (p.tipo === 'texto') {
+      conteudo = `<div class="prod-conteudo">${esc(p.conteudo)}</div>`;
+    } else if (p.tipo === 'link') {
+      conteudo = `<a href="${esc(p.url)}" target="_blank" rel="noopener" class="btn-acao verde">🔗 ABRIR LINK</a>`;
+    }
+
+    const icone = p.tipo === 'link' ? '🔗' : '📝';
+
+    return `
+    <div class="produto-card ${p.tipo}" style="animation-delay:${delay}s">
+      <div class="prod-header">
+        <div class="prod-icon ${p.tipo}">${icone}</div>
+        <div class="prod-meta">
+          <div class="prod-tipo ${p.tipo}">${p.tipo === 'link' ? 'LINK' : 'TEXTO'}</div>
+          <div class="prod-titulo">${esc(p.titulo || 'Conteúdo')}</div>
+        </div>
+        <div class="prod-data">${data.split(' ')[0]}</div>
+      </div>
+      ${conteudo}
+    </div>`;
+  }).join('');
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
